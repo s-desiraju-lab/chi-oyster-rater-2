@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oyster Happy Hour Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .star { cursor: pointer; }
+        .star:hover { color: #60a5fa; }
+        .star.filled { color: #3b82f6; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-cyan-50 min-h-screen p-6">
+    <div class="max-w-full mx-auto">
+        <div class="mb-8 text-center">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">🦪 Oyster Happy Hour Grid Tracker</h1>
+            <p class="text-gray-600">To keep track of our favorite oyster spots in Chicago!</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <h2 class="text-lg font-semibold mb-3 text-gray-800">Add a Restaurant</h2>
+                    <div class="flex gap-2">
+                        <input type="text" id="restaurantInput" placeholder="Restaurant name..." 
+                               class="flex-1 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="addRestaurant()" 
+                                class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors">
+                            Add
+                        </button>
+                    </div>
+                </div>
+                
+                <div>
+                    <h2 class="text-lg font-semibold mb-3 text-gray-800">Join the Group!</h2>
+                    <div class="flex gap-2">
+                        <input type="text" id="memberInput" placeholder="Your name..." 
+                               class="flex-1 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="addMember()" 
+                                class="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition-colors">
+                            Join
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="membersDisplay" class="mt-4 hidden">
+                <h3 class="text-sm font-medium text-gray-700 mb-2">Group Members:</h3>
+                <div id="membersList" class="flex flex-wrap gap-2"></div>
+            </div>
+        </div>
+
+        <div id="mainGrid" class="bg-white rounded-lg shadow-md overflow-hidden hidden">
+            <div class="overflow-x-auto">
+                <table id="ratingsTable" class="w-full">
+                    <thead>
+                        <tr class="bg-blue-600 text-white">
+                            <th class="p-4 text-left font-semibold">Restaurant / Oyster</th>
+                            <th class="p-4 text-center font-semibold">Details</th>
+                            <th class="p-4 text-center font-semibold">Avg</th>
+                            <th class="p-4 text-center font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ratingsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="emptyState" class="bg-white rounded-lg shadow-md p-12 text-center">
+            <div class="text-6xl mb-4">🦪</div>
+            <h3 class="text-lg font-semibold text-gray-600 mb-2">Get Started</h3>
+            <p class="text-gray-500">Add a restaurant and join the group above to start tracking oyster ratings!</p>
+        </div>
+    </div>
+
+    <div id="oysterModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 class="text-lg font-semibold mb-4">Add Oyster</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Origin / Location *</label>
+                    <input type="text" id="oysterOrigin" placeholder="e.g., Long Island Sound" class="w-full px-3 py-2 border rounded-md">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Variety Name (optional)</label>
+                    <input type="text" id="oysterName" placeholder="e.g., Blue Point" class="w-full px-3 py-2 border rounded-md">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <input type="text" id="hhPrice" placeholder="HH Price (e.g., 2.50)" class="px-3 py-2 border rounded-md">
+                    <input type="text" id="regPrice" placeholder="Reg Price" class="px-3 py-2 border rounded-md">
+                </div>
+                <input type="text" id="hhTime" placeholder="Happy Hour Time" class="w-full px-3 py-2 border rounded-md">
+                <div class="flex gap-2 justify-end">
+                    <button onclick="closeOysterModal()" class="px-4 py-2 bg-gray-500 text-white rounded-md">Cancel</button>
+                    <button onclick="saveOyster()" class="px-4 py-2 bg-green-500 text-white rounded-md">Add Oyster</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="ratingModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 class="text-lg font-semibold mb-4">Rate Oyster</h3>
+            <div class="text-center mb-4">
+                <div id="ratingStars" class="flex justify-center gap-1 mb-3">
+                    <span class="star text-3xl" data-rating="1">☆</span>
+                    <span class="star text-3xl" data-rating="2">☆</span>
+                    <span class="star text-3xl" data-rating="3">☆</span>
+                    <span class="star text-3xl" data-rating="4">☆</span>
+                    <span class="star text-3xl" data-rating="5">☆</span>
+                </div>
+                <p class="text-sm text-gray-600">Click stars to rate</p>
+            </div>
+            <textarea id="ratingNotes" placeholder="Notes (flavor, texture, etc.)" 
+                      class="w-full px-3 py-2 border rounded-md h-20 resize-none mb-4"></textarea>
+            <div class="flex gap-2 justify-end">
+                <button onclick="closeRatingModal()" class="px-4 py-2 bg-gray-500 text-white rounded-md">Cancel</button>
+                <button onclick="saveRating()" class="px-4 py-2 bg-green-500 text-white rounded-md">Save Rating</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let restaurants = [];
+        let members = [];
+        let currentRestaurantId = null;
+        let currentOysterId = null;
+        let currentMember = null;
+        let currentRating = 0;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            renderGrid();
+            
+            document.getElementById('restaurantInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addRestaurant();
+            });
+            
+            document.getElementById('memberInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addMember();
+            });
+
+            document.querySelectorAll('.star').forEach(star => {
+                star.addEventListener('click', function() {
+                    currentRating = parseInt(this.dataset.rating);
+                    updateStarDisplay();
+                });
+            });
+        });
+
+        function addRestaurant() {
+            const input = document.getElementById('restaurantInput');
+            const name = input.value.trim();
+            if (name && !restaurants.find(r => r.name === name)) {
+                restaurants.push({ id: Date.now(), name: name, oysters: [] });
+                input.value = '';
+                saveData();
+                renderGrid();
+            }
+        }
+
+        function addMember() {
+            const input = document.getElementById('memberInput');
+            const name = input.value.trim();
+            if (name && !members.includes(name)) {
+                members.push(name);
+                input.value = '';
+                saveData();
+                renderGrid();
+            }
+        }
+
+        function removeMember(memberName) {
+            members = members.filter(m => m !== memberName);
+            restaurants.forEach(restaurant => {
+                restaurant.oysters.forEach(oyster => {
+                    if (oyster.ratings) {
+                        oyster.ratings = oyster.ratings.filter(r => r.member !== memberName);
+                    }
+                });
+            });
+            saveData();
+            renderGrid();
+        }
+
+        function deleteRestaurant(restaurantId) {
+            restaurants = restaurants.filter(r => r.id !== restaurantId);
+            saveData();
+            renderGrid();
+        }
+
+        function deleteOyster(restaurantId, oysterId) {
+            const restaurant = restaurants.find(r => r.id === restaurantId);
+            if (restaurant) {
+                restaurant.oysters = restaurant.oysters.filter(o => o.id !== oysterId);
+                saveData();
+                renderGrid();
+            }
+        }
+
+        function showAddOysterModal(restaurantId) {
+            currentRestaurantId = restaurantId;
+            document.getElementById('oysterModal').classList.remove('hidden');
+            document.getElementById('oysterModal').classList.add('flex');
+        }
+
+        function closeOysterModal() {
+            document.getElementById('oysterModal').classList.add('hidden');
+            document.getElementById('oysterModal').classList.remove('flex');
+            document.getElementById('oysterName').value = '';
+            document.getElementById('oysterOrigin').value = '';
+            document.getElementById('hhPrice').value = '';
+            document.getElementById('regPrice').value = '';
+            document.getElementById('hhTime').value = '';
+        }
+
+        function saveOyster() {
+            const origin = document.getElementById('oysterOrigin').value.trim();
+            if (!origin) {
+                alert('Please enter an origin/location');
+                return;
+            }
+
+            const restaurant = restaurants.find(r => r.id === currentRestaurantId);
+            if (restaurant) {
+                const hhPriceInput = document.getElementById('hhPrice').value.trim();
+                const regPriceInput = document.getElementById('regPrice').value.trim();
+                
+                const hhPriceFormatted = hhPriceInput ? '$' + hhPriceInput.replace('$', '') : '';
+                const regPriceFormatted = regPriceInput ? '$' + regPriceInput.replace('$', '') : '';
+                
+                restaurant.oysters.push({
+                    id: Date.now(),
+                    name: document.getElementById('oysterName').value.trim(),
+                    origin: origin,
+                    hhPrice: hhPriceFormatted,
+                    regPrice: regPriceFormatted,
+                    hhTime: document.getElementById('hhTime').value.trim(),
+                    ratings: []
+                });
+                saveData();
+                renderGrid();
+                closeOysterModal();
+            }
+        }
+
+        function showRatingModal(restaurantId, oysterId, member) {
+            currentRestaurantId = restaurantId;
+            currentOysterId = oysterId;
+            currentMember = member;
+            
+            const restaurant = restaurants.find(r => r.id === restaurantId);
+            const oyster = restaurant?.oysters.find(o => o.id === oysterId);
+            const existingRating = oyster?.ratings?.find(r => r.member === member);
+            
+            currentRating = existingRating?.rating || 0;
+            document.getElementById('ratingNotes').value = existingRating?.notes || '';
+            
+            updateStarDisplay();
+            document.getElementById('ratingModal').classList.remove('hidden');
+            document.getElementById('ratingModal').classList.add('flex');
+        }
+
+        function closeRatingModal() {
+            document.getElementById('ratingModal').classList.add('hidden');
+            document.getElementById('ratingModal').classList.remove('flex');
+            currentRating = 0;
+            updateStarDisplay();
+        }
+
+        function updateStarDisplay() {
+            document.querySelectorAll('.star').forEach((star, index) => {
+                if (index < currentRating) {
+                    star.textContent = '★';
+                    star.classList.add('filled');
+                } else {
+                    star.textContent = '☆';
+                    star.classList.remove('filled');
+                }
+            });
+        }
+
+        function saveRating() {
+            if (currentRating === 0) return;
+
+            const restaurant = restaurants.find(r => r.id === currentRestaurantId);
+            const oyster = restaurant?.oysters.find(o => o.id === currentOysterId);
+            
+            if (oyster) {
+                if (!oyster.ratings) oyster.ratings = [];
+                
+                const existingRatingIndex = oyster.ratings.findIndex(r => r.member === currentMember);
+                const ratingData = {
+                    member: currentMember,
+                    rating: currentRating,
+                    notes: document.getElementById('ratingNotes').value.trim()
+                };
+                
+                if (existingRatingIndex >= 0) {
+                    oyster.ratings[existingRatingIndex] = ratingData;
+                } else {
+                    oyster.ratings.push(ratingData);
+                }
+                
+                saveData();
+                renderGrid();
+                closeRatingModal();
+            }
+        }
+
+        function getAverageRating(oyster) {
+            if (!oyster.ratings || oyster.ratings.length === 0) return 0;
+            const sum = oyster.ratings.reduce((acc, r) => acc + r.rating, 0);
+            return (sum / oyster.ratings.length).toFixed(1);
+        }
+
+        function getRating(oyster, member) {
+            const rating = oyster.ratings?.find(r => r.member === member);
+            return rating ? rating.rating : 0;
+        }
+
+        function renderStars(rating) {
+            let stars = '';
+            for (let i = 1; i <= 5; i++) {
+                stars += i <= rating ? '★' : '☆';
+            }
+            return stars;
+        }
+
+        function renderGrid() {
+            const hasData = restaurants.length > 0 && members.length > 0;
+            
+            document.getElementById('mainGrid').classList.toggle('hidden', !hasData);
+            document.getElementById('emptyState').classList.toggle('hidden', hasData);
+            
+            const membersDisplay = document.getElementById('membersDisplay');
+            const membersList = document.getElementById('membersList');
+            
+            if (members.length > 0) {
+                membersDisplay.classList.remove('hidden');
+                membersList.innerHTML = members.map(m => 
+                    '<div class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm flex items-center gap-2">' + 
+                    m + '<button onclick="removeMember(\'' + m + '\')" class="hover:text-blue-600">×</button></div>'
+                ).join('');
+            } else {
+                membersDisplay.classList.add('hidden');
+            }
+
+            if (!hasData) return;
+
+            const tableHead = document.querySelector('#ratingsTable thead tr');
+            let headerHtml = '<th class="p-4 text-left font-semibold">Restaurant / Oyster</th>' +
+                           '<th class="p-4 text-center font-semibold">Details</th>' +
+                           '<th class="p-4 text-center font-semibold">Avg</th>';
+            members.forEach(m => {
+                headerHtml += '<th class="p-4 text-center font-semibold min-w-32">' + m + '</th>';
+            });
+            headerHtml += '<th class="p-4 text-center font-semibold">Actions</th>';
+            tableHead.innerHTML = headerHtml;
+
+            const tbody = document.getElementById('ratingsBody');
+            tbody.innerHTML = '';
+
+            restaurants.forEach(restaurant => {
+                const restaurantRow = document.createElement('tr');
+                restaurantRow.className = 'bg-blue-100';
+                
+                let restHtml = '<td class="p-4 font-bold text-lg">📍 ' + restaurant.name + '</td>' +
+                             '<td class="p-4 text-center text-sm text-gray-600">' + restaurant.oysters.length + ' varieties</td>' +
+                             '<td class="p-4"></td>';
+                members.forEach(() => { restHtml += '<td class="p-4"></td>'; });
+                restHtml += '<td class="p-4 text-center">' +
+                          '<button onclick="showAddOysterModal(' + restaurant.id + ')" class="p-1 bg-green-500 text-white rounded hover:bg-green-600 mr-1">+</button>' +
+                          '<button onclick="deleteRestaurant(' + restaurant.id + ')" class="p-1 bg-red-500 text-white rounded hover:bg-red-600">×</button>' +
+                          '</td>';
+                
+                restaurantRow.innerHTML = restHtml;
+                tbody.appendChild(restaurantRow);
+
+                restaurant.oysters.forEach(oyster => {
+                    const oysterRow = document.createElement('tr');
+                    oysterRow.className = 'hover:bg-gray-50';
+                    oysterRow.style.paddingLeft = '2rem';
+                    
+                    let detailsHtml = '<div class="text-xs space-y-1">';
+                    if (oyster.hhPrice) detailsHtml += '<div class="bg-green-100 text-green-800 px-2 py-1 rounded">HH: ' + oyster.hhPrice + '</div>';
+                    if (oyster.regPrice) detailsHtml += '<div class="text-gray-600">Reg: ' + oyster.regPrice + '</div>';
+                    if (oyster.hhTime) detailsHtml += '<div class="text-blue-600">🕐 ' + oyster.hhTime + '</div>';
+                    detailsHtml += '</div>';
+
+                    let oysterHtml = '<td class="p-4 pl-8 font-medium">🦪 ' + oyster.origin;
+                    if (oyster.name) oysterHtml += '<div class="text-sm text-gray-600">' + oyster.name + '</div>';
+                    oysterHtml += '</td>';
+                    
+                    oysterHtml += '<td class="p-4 text-center">' + detailsHtml + '</td>';
+                    
+                    const avgRating = getAverageRating(oyster);
+                    oysterHtml += '<td class="p-4 text-center"><div class="text-blue-400">' + renderStars(Math.round(avgRating)) + '</div>' +
+                                '<div class="text-xs text-gray-600">' + avgRating + '</div></td>';
+
+                    members.forEach(member => {
+                        const rating = getRating(oyster, member);
+                        const ratingObj = oyster.ratings?.find(r => r.member === member);
+                        
+                        oysterHtml += '<td class="p-2 border bg-gray-50 hover:bg-blue-50 cursor-pointer text-center" onclick="showRatingModal(' + 
+                                    restaurant.id + ',' + oyster.id + ',\'' + member + '\')">';
+                        
+                        if (rating > 0) {
+                            oysterHtml += '<div><div class="text-blue-400">' + renderStars(rating) + '</div>' +
+                                        '<div class="text-xs font-medium">' + rating + '/5</div>';
+                            if (ratingObj?.notes) {
+                                oysterHtml += '<div class="text-xs text-gray-600 italic truncate">"' + ratingObj.notes + '"</div>';
+                            }
+                            oysterHtml += '</div>';
+                        } else {
+                            oysterHtml += '<div class="text-gray-400 text-sm">Click to rate</div>';
+                        }
+                        oysterHtml += '</td>';
+                    });
+
+                    oysterHtml += '<td class="p-4 text-center">' +
+                                '<button onclick="deleteOyster(' + restaurant.id + ',' + oyster.id + ')" class="p-1 bg-red-500 text-white rounded hover:bg-red-600">×</button>' +
+                                '</td>';
+                    
+                    oysterRow.innerHTML = oysterHtml;
+                    tbody.appendChild(oysterRow);
+                });
+            });
+        }
+
+        function saveData() {
+            localStorage.setItem('oysterTracker', JSON.stringify({ restaurants, members }));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('oysterTracker');
+            if (saved) {
+                const data = JSON.parse(saved);
+                restaurants = data.restaurants || [];
+                members = data.members || [];
+            }
+        }
+    </script>
+</body>
+</html>
